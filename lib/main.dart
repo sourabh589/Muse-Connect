@@ -12,6 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
   final authBox = await Hive.openBox<dynamic>(LocalAuthRepository.boxName);
+  await Hive.openBox<dynamic>('settings');
 
   runApp(
     ProviderScope(

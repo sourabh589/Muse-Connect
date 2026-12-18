@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -20,6 +21,28 @@ class _SettingsPageState extends State<SettingsPage> {
   String _updateStatus = 'You are on the latest version (v0.0.6)';
   String _downloadPath = r'C:\Users\Sourabh\Downloads\Muse Connect';
   final String _deviceName = 'Sourabh Windows PC';
+
+  late final Box<dynamic> _settingsBox;
+
+  @override
+  void initState() {
+    super.initState();
+    _settingsBox = Hive.box<dynamic>('settings');
+    _autoStart = _settingsBox.get('autoStart', defaultValue: true) as bool;
+    _minimizeToTray =
+        _settingsBox.get('minimizeToTray', defaultValue: true) as bool;
+    _notifications =
+        _settingsBox.get('notifications', defaultValue: true) as bool;
+    _autoAcceptFiles =
+        _settingsBox.get('autoAcceptFiles', defaultValue: false) as bool;
+    _wifiOnly = _settingsBox.get('wifiOnly', defaultValue: true) as bool;
+    _autoCheckUpdates =
+        _settingsBox.get('autoCheckUpdates', defaultValue: true) as bool;
+    _downloadPath = _settingsBox.get(
+      'downloadPath',
+      defaultValue: r'C:\Users\Sourabh\Downloads\Muse Connect',
+    ) as String;
+  }
 
 Future<void> _checkForUpdates() async {
     setState(() {
@@ -49,13 +72,16 @@ Future<void> _checkForUpdates() async {
     setState(() {
       _downloadPath = selectedPath;
     });
+    await _settingsBox.put('downloadPath', selectedPath);
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Download folder updated: $selectedPath'),
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -93,7 +119,10 @@ Future<void> _checkForUpdates() async {
                       title: 'Launch on Windows startup',
                       subtitle: 'Start Muse Connect automatically when you sign in',
                       value: _autoStart,
-                      onChanged: (v) => setState(() => _autoStart = v),
+                      onChanged: (v) {
+                        setState(() => _autoStart = v);
+                        _settingsBox.put('autoStart', v);
+                      },
                     ),
                     const Divider(color: AppColors.border, height: 1),
                     _SwitchTile(
@@ -101,7 +130,10 @@ Future<void> _checkForUpdates() async {
                       title: 'Minimize to system tray',
                       subtitle: 'Keep running in the background when closed',
                       value: _minimizeToTray,
-                      onChanged: (v) => setState(() => _minimizeToTray = v),
+                      onChanged: (v) {
+                        setState(() => _minimizeToTray = v);
+                        _settingsBox.put('minimizeToTray', v);
+                      },
                     ),
                     const Divider(color: AppColors.border, height: 1),
                     _SwitchTile(
@@ -109,7 +141,10 @@ Future<void> _checkForUpdates() async {
                       title: 'Desktop notifications',
                       subtitle: 'Show alerts for incoming files and phone pairing',
                       value: _notifications,
-                      onChanged: (v) => setState(() => _notifications = v),
+                      onChanged: (v) {
+                        setState(() => _notifications = v);
+                        _settingsBox.put('notifications', v);
+                      },
                     ),
                   ],
                 ),
@@ -168,7 +203,10 @@ Future<void> _checkForUpdates() async {
                       title: 'Auto-accept from paired phone',
                       subtitle: 'Skip confirmation dialog for trusted device transfers',
                       value: _autoAcceptFiles,
-                      onChanged: (v) => setState(() => _autoAcceptFiles = v),
+                      onChanged: (v) {
+                        setState(() => _autoAcceptFiles = v);
+                        _settingsBox.put('autoAcceptFiles', v);
+                      },
                     ),
                   ],
                 ),
@@ -210,13 +248,16 @@ Future<void> _checkForUpdates() async {
                         ),
                       ),
                     ),
-                    const Divider(color: AppColors.border, height: 1),
+                   const Divider(color: AppColors.border, height: 1),
                     _SwitchTile(
                       icon: Icons.wifi_lock_rounded,
                       title: 'Local Wi-Fi only',
                       subtitle: 'Keep all transfers inside your local network',
                       value: _wifiOnly,
-                      onChanged: (v) => setState(() => _wifiOnly = v),
+                      onChanged: (v) {
+                        setState(() => _wifiOnly = v);
+                        _settingsBox.put('wifiOnly', v);
+                      },
                     ),
                     const Divider(color: AppColors.border, height: 1),
                     ListTile(
@@ -332,7 +373,10 @@ Future<void> _checkForUpdates() async {
                       title: 'Automatically check for updates',
                       subtitle: 'Notify when a new Muse Connect version is available',
                       value: _autoCheckUpdates,
-                      onChanged: (v) => setState(() => _autoCheckUpdates = v),
+                      onChanged: (v) {
+                        setState(() => _autoCheckUpdates = v);
+                        _settingsBox.put('autoCheckUpdates', v);
+                      },
                     ),
                   ],
                 ),
