@@ -49,11 +49,12 @@ class FileSharingPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 18),
                 DropZoneCard(
-                  onSendFiles: controller.addMockSendFile,
-                  onSendFolder: controller.addMockSendFile,
+                  onSendFiles: controller.pickAndSendFiles,
+                  onSendFolder: controller.pickAndSendFolder,
                   selectedCategory: state.selectedCategory,
                   onSelectCategory: controller.setCategoryFilter,
                 ),
+                
                 if (state.activeQueue.isNotEmpty) ...[
                   const SizedBox(height: 22),
                   const Text(

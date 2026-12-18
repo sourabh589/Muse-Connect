@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/transfer_item.dart';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 
 enum HistoryFilter { all, sent, received }
 
@@ -167,6 +169,84 @@ class FileSharingController extends StateNotifier<FileSharingState> {
       timestamp: DateTime.now(),
       progress: 0.15,
       speedLabel: '14.2 MB/s',
+    );
+    state = state.copyWith(activeQueue: [newItem, ...state.activeQueue]);
+  }
+
+  FileCategory _detectCategory(String fileName) {
+    final ext = fileName.toLowerCase().split('.').last;
+    if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'].contains(ext)) {
+      return FileCategory.image;
+    }
+    if (['mp4', 'mkv', 'mov', 'avi', 'webm'].contains(ext)) {
+      return FileCategory.video;
+    }
+    if (['mp3', 'wav', 'aac', 'flac', 'm4a', 'ogg'].contains(ext)) {
+      return FileCategory.audio;
+    }
+    if (['pdf', 'doc', 'docx', 'txt', 'xls', 'xlsx', 'ppt', 'pptx']
+        .contains(ext)) {
+      return FileCategory.document;
+    }
+    return FileCategory.other;
+  }
+
+  Future<void> pickAndSendFiles() async {
+    final result = await FilePicker.pickFiles();
+    if (result == null || result.isEmpty) return;
+
+    final now = DateTime.now();
+    final newItems = <TransferItem>[];
+    for (var i = 0; i < result.length; i++) {
+      final f = result[i];
+      int fileSize = 0;
+      if (f.path != null) {
+        try {
+          fileSize = await File(f.path!).length();
+        } catch (_) {}
+      }
+      newItems.add(
+        TransferItem(
+          id: 'q_${now.millisecondsSinceEpoch}_$i',
+          fileName: f.name,
+          fileSizeBytes: fileSize,
+          direction: TransferDirection.sent,
+          status: TransferStatus.transferring,
+          category: _detectCategory(f.name),
+          timestamp: now,
+          progress: 0.05,
+          speedLabel: 'Queued...',
+        ),
+      );
+    }
+    state = state.copyWith(activeQueue: [...newItems, ...state.activeQueue]);
+  }
+
+  Future<void> pickAndSendFolder() async {
+    final folderPath = await FilePicker.getDirectoryPath();
+    if (folderPath == null) return;
+
+    final dir = Directory(folderPath);
+    final folderName = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
+    int totalBytes = 0;
+    try {
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is File) {
+          totalBytes += await entity.length();
+        }
+      }
+    } catch (_) {}
+
+    final newItem = TransferItem(
+      id: 'q_${DateTime.now().millisecondsSinceEpoch}',
+      fileName: '$folderName (Folder)',
+      fileSizeBytes: totalBytes,
+      direction: TransferDirection.sent,
+      status: TransferStatus.transferring,
+      category: FileCategory.other,
+      timestamp: DateTime.now(),
+      progress: 0.05,
+      speedLabel: 'Queued...',
     );
     state = state.copyWith(activeQueue: [newItem, ...state.activeQueue]);
   }
