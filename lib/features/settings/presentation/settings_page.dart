@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import 'package:file_picker/file_picker.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -17,10 +18,10 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _autoCheckUpdates = true;
   bool _isCheckingUpdate = false;
   String _updateStatus = 'You are on the latest version (v0.0.6)';
-  final String _downloadPath = r'C:\Users\Sourabh\Downloads\Muse Connect';
+  String _downloadPath = r'C:\Users\Sourabh\Downloads\Muse Connect';
   final String _deviceName = 'Sourabh Windows PC';
 
-  Future<void> _checkForUpdates() async {
+Future<void> _checkForUpdates() async {
     setState(() {
       _isCheckingUpdate = true;
       _updateStatus = 'Checking for updates...';
@@ -37,6 +38,21 @@ class _SettingsPageState extends State<SettingsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('No new updates available. You are on v0.0.6!'),
+      ),
+    );
+  }
+
+  Future<void> _pickDownloadFolder() async {
+    final selectedPath = await FilePicker.getDirectoryPath();
+    if (selectedPath == null || !mounted) return;
+
+    setState(() {
+      _downloadPath = selectedPath;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Download folder updated: $selectedPath'),
       ),
     );
   }
@@ -135,13 +151,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       trailing: OutlinedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Folder picker will be wired next'),
-                            ),
-                          );
-                        },
+                        onPressed: _pickDownloadFolder,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.dark,
                           side: const BorderSide(color: AppColors.border),
